@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#0D9488</color>
+    <color name="primary_dark">#0F766E</color>
+    <color name="secondary">#1E293B</color>
+    <color name="background_app">#F8FAFC</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="divider_color">#CBD5E1</color>
+
+    <!-- Cores de status das comandas -->
+    <color name="status_fechada_bg">#CCFBF1</color>
+    <color name="status_fechada_text">#115E59</color>
+    <color name="status_aberta_bg">#FEF3C7</color>
+    <color name="status_aberta_text">#92400E</color>
+</resources>
