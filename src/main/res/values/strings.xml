@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Controle de Comandas</string>
+    <string name="titulo_resumo_vendas">Resumo de Vendas</string>
+    <string name="label_faturamento_total">Faturamento Total</string>
+    <string name="label_comandas_fechadas">Comandas Fechadas</string>
+    <string name="label_historico_vendas">Histórico de Comandas Fechadas</string>
+    <string name="msg_nenhuma_venda">Nenhuma comanda fechada registrada ainda.</string>
+    <string name="status_fechada">FECHADA</string>
+    <string name="valor_zero">R$ 0,00</string>
+    <string name="qtd_zero">0</string>
+
+    <!-- Menu Cardápio -->
+    <string name="action_listar_todos">Listar todos (incl. inativos)</string>
+</resources>
