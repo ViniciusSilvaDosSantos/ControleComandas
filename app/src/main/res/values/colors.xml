@@ -1,17 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Primary -->
     <color name="primary">#0D9488</color>
     <color name="primary_dark">#0F766E</color>
+    <color name="primary_light">#14B8A6</color>
+    <color name="primary_container">#CCFBF1</color>
+    <color name="on_primary_container">#0F766E</color>
+
+    <!-- Secondary -->
     <color name="secondary">#1E293B</color>
+    <color name="secondary_dark">#0F172A</color>
+    <color name="secondary_light">#334155</color>
+    <color name="secondary_container">#F1F5F9</color>
+    <color name="on_secondary_container">#1E293B</color>
+
+    <!-- Accent / Financeiro -->
+    <color name="accent">#D4A01E</color>
+    <color name="accent_light">#E8B83A</color>
+    <color name="accent_container">#FFFBE6</color>
+    <color name="on_accent_container">#B8860B</color>
+
+    <!-- Neutros -->
     <color name="background_app">#F8FAFC</color>
     <color name="surface_card">#FFFFFF</color>
     <color name="text_primary">#0F172A</color>
     <color name="text_secondary">#475569</color>
+    <color name="text_hint">#94A3B8</color>
     <color name="divider_color">#CBD5E1</color>
+    <color name="color_error">#DC2626</color>
+    <color name="color_on_primary">#FFFFFF</color>
+    <color name="color_on_secondary">#FFFFFF</color>
+    <color name="color_on_accent">#0F172A</color>
 
     <!-- Cores de status das comandas -->
     <color name="status_fechada_bg">#CCFBF1</color>
     <color name="status_fechada_text">#115E59</color>
     <color name="status_aberta_bg">#FEF3C7</color>
     <color name="status_aberta_text">#92400E</color>
+
+    <!-- Compatibilidade -->
+    <color name="green_700">#2E7D32</color>
 </resources>

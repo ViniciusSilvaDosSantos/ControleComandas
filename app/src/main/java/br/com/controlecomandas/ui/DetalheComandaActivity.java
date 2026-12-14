@@ -1,13 +1,13 @@
 package br.com.controlecomandas.ui;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.TextView;
@@ -15,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -31,32 +32,17 @@ import java.util.Locale;
 
 import br.com.controlecomandas.R;
 import br.com.controlecomandas.adapter.ItemComandaAdapter;
+import br.com.controlecomandas.dao.ComandaDAO;
 import br.com.controlecomandas.dao.ItemComandaDAO;
+import br.com.controlecomandas.dao.ProdutoDAO;
 import br.com.controlecomandas.model.Comanda;
 import br.com.controlecomandas.model.ItemComanda;
 import br.com.controlecomandas.model.Produto;
-import br.com.controlecomandas.stub.StubProviders;
 
-/**
- * Tela de detalhe da comanda: lista itens, permite adicionar/alterar/remover itens,
- * mostra total em tempo real e fecha a comanda (RF04, RF05, RF06, RF07).
- * <p>
- * <b>Desenvolvimento isolado:</b> Usa {@link StubProviders} para não depender
- * dos Integrantes 2 e 3. Para integrar, troque a injeção no {@code onCreate}:
- * <pre>
- * ItemComandaDAO dao = new ItemComandaDAO(this,
- *         new ProdutoDAO(this),      // Integrante 2
- *         new ComandaDAO(this));     // Integrante 3
- * </pre>
- * </p>
- *
- * @author Integrante 4 - Módulo Pedidos/Itens/Fechamento
- * @since 1.0
- */
 public class DetalheComandaActivity extends AppCompatActivity
         implements ItemComandaAdapter.OnItemActionListener {
 
-    private static final String EXTRA_COMANDA_ID = "comanda_id";
+    public static final String EXTRA_COMANDA_ID = "EXTRA_COMANDA_ID";
 
     // Views
     private TextView tvIdentificacao;
@@ -69,14 +55,16 @@ public class DetalheComandaActivity extends AppCompatActivity
     private FloatingActionButton fabAddItem;
     private MaterialButton btnFecharComanda;
 
-    // Dados
+    // Dados e DAOs reais (SQLite)
     private int comandaId;
     private Comanda comanda;
+    private ProdutoDAO produtoDAO;
+    private ComandaDAO comandaDAO;
     private ItemComandaDAO dao;
     private ItemComandaAdapter adapter;
     private final NumberFormat moeda = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
 
-    public static Intent newIntent(android.content.Context context, int comandaId) {
+    public static Intent newIntent(Context context, int comandaId) {
         Intent intent = new Intent(context, DetalheComandaActivity.class);
         intent.putExtra(EXTRA_COMANDA_ID, comandaId);
         return intent;
@@ -99,25 +87,18 @@ public class DetalheComandaActivity extends AppCompatActivity
         setupRecyclerView();
         setupListeners();
 
-        // === INJEÇÃO DE DEPENDÊNCIAS (STUB HOJE, REAL DEPOIS) ===
-        dao = new ItemComandaDAO(
-                this,
-                StubProviders.produtoProvider(),   // 👈 HOJE: Stub
-                StubProviders.comandaManager()     // 👈 HOJE: Stub
-        );
-        // === QUANDO INTEGRAR: ===
-        // dao = new ItemComandaDAO(this, new ProdutoDAO(this), new ComandaDAO(this));
-
-        carregarComanda();
+        // Injeção dos DAOs reais conectados ao SQLite
+        produtoDAO = new ProdutoDAO(this);
+        comandaDAO = new ComandaDAO(this);
+        dao = new ItemComandaDAO(this, produtoDAO, comandaDAO);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        carregarItens();
-        // Garante visibilidade do FAB ao voltar para a tela
-        boolean aberta = "ABERTA".equals(tvStatus.getText().toString());
-        atualizarVisibilidadeFAB(aberta);
+        if (carregarComanda()) {
+            carregarItens();
+        }
     }
 
     private void initViews() {
@@ -133,7 +114,7 @@ public class DetalheComandaActivity extends AppCompatActivity
     }
 
     private void setupToolbar() {
-        androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbarDetalhe);
+        Toolbar toolbar = findViewById(R.id.toolbarDetalhe);
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
@@ -153,33 +134,49 @@ public class DetalheComandaActivity extends AppCompatActivity
         btnFecharComanda.setOnClickListener(v -> confirmarFecharComanda());
     }
 
-    private void carregarComanda() {
-        comanda = dao.listarPorComanda(comandaId).isEmpty() ? null : null; // busca via ComandaManager no futuro
-        // Por enquanto usa o stub via DAO indiretamente
-        // TODO: quando ComandaManager real existir: comanda = comandaManager.getComandaById(comandaId);
+    private boolean carregarComanda() {
+        comanda = comandaDAO.getComandaById(comandaId);
+        if (comanda == null) {
+            Toast.makeText(this, "Comanda não encontrada", Toast.LENGTH_SHORT).show();
+            finish();
+            return false;
+        }
 
-        // Mock temporário para UI
-        tvIdentificacao.setText("Mesa 05");
-        tvData.setText("13/12/2026 19:30");
-        tvStatus.setText("ABERTA");
-        tvStatus.setBackgroundResource(R.drawable.bg_status_chip);
-        int corStatus = ContextCompat.getColor(this, R.color.status_aberta_text);
-        tvStatus.setTextColor(corStatus);
+        tvIdentificacao.setText(comanda.getIdentificacao());
+        tvData.setText(comanda.getDataAbertura());
 
-        // Garante que o FAB esteja visível para comanda ABERTA
-        atualizarVisibilidadeFAB(true);
+        boolean aberta = isComandaAberta();
+        atualizarEstadoUI(aberta);
+        return true;
     }
 
-    /**
-     * Atualiza a visibilidade do FAB baseado no status da comanda.
-     * @param aberta true se comanda está aberta (mostra FAB), false se fechada (esconde FAB)
-     */
+    private boolean isComandaAberta() {
+        return comanda != null && ComandaDAO.STATUS_ABERTA.equalsIgnoreCase(comanda.getStatus());
+    }
+
+    private void atualizarEstadoUI(boolean aberta) {
+        if (aberta) {
+            tvStatus.setText(ComandaDAO.STATUS_ABERTA);
+            tvStatus.setBackgroundResource(R.drawable.bg_status_chip);
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.status_aberta_text));
+            btnFecharComanda.setEnabled(true);
+            btnFecharComanda.setText("Fechar Comanda");
+        } else {
+            tvStatus.setText(ComandaDAO.STATUS_FECHADA);
+            tvStatus.setBackgroundResource(R.drawable.bg_status_chip_fechada);
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.status_fechada_text));
+            btnFecharComanda.setEnabled(false);
+            btnFecharComanda.setText("Comanda Fechada");
+        }
+        atualizarVisibilidadeFAB(aberta);
+    }
+
     private void atualizarVisibilidadeFAB(boolean aberta) {
         if (fabAddItem != null) {
             fabAddItem.setVisibility(aberta ? View.VISIBLE : View.GONE);
             fabAddItem.setEnabled(aberta);
             if (aberta) {
-                fabAddItem.bringToFront(); // Garante que fica acima de outros views
+                fabAddItem.bringToFront();
             }
         }
     }
@@ -199,6 +196,9 @@ public class DetalheComandaActivity extends AppCompatActivity
         for (ItemComanda item : lista) {
             total += item.getSubtotal();
         }
+        if (vazia && comanda != null && comanda.getValorTotal() > 0) {
+            total = comanda.getValorTotal();
+        }
         tvTotalComanda.setText(moeda.format(total));
         tvQtdItens.setText(lista.size() + " item" + (lista.size() == 1 ? "" : "s"));
     }
@@ -206,6 +206,17 @@ public class DetalheComandaActivity extends AppCompatActivity
     // ==================== DIALOG ADICIONAR ITEM (RF04) ====================
 
     private void mostrarDialogAdicionarItem() {
+        if (!isComandaAberta()) {
+            Toast.makeText(this, "Comanda fechada não permite novos itens", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        List<Produto> produtos = produtoDAO.getProdutosAtivos();
+        if (produtos.isEmpty()) {
+            Toast.makeText(this, "Nenhum produto ativo no cardápio. Cadastre produtos primeiro.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_item, null);
 
         AutoCompleteTextView actvProduto = dialogView.findViewById(R.id.actvProduto);
@@ -215,91 +226,101 @@ public class DetalheComandaActivity extends AppCompatActivity
         TextInputLayout tilProduto = dialogView.findViewById(R.id.tilProduto);
         TextInputLayout tilQuantidade = dialogView.findViewById(R.id.tilQuantidade);
 
-        // Carrega produtos no AutoCompleteTextView (Spinner style)
-        List<Produto> produtos = StubProviders.produtoProvider().getProdutosAtivos();
         List<String> nomesProdutos = new ArrayList<>();
-        for (Produto p : produtos) nomesProdutos.add(p.getNome());
+        for (Produto p : produtos) {
+            nomesProdutos.add(p.getNome());
+        }
 
         ArrayAdapter<String> adapterProdutos = new ArrayAdapter<>(
                 this, android.R.layout.simple_dropdown_item_1line, nomesProdutos);
         actvProduto.setAdapter(adapterProdutos);
 
-        // Atualiza preço ao selecionar produto
         actvProduto.setOnItemClickListener((parent, view, position, id) -> {
             Produto selecionado = produtos.get(position);
             tvPrecoInfo.setText("Preço unitário: " + moeda.format(selecionado.getPreco()));
             tilProduto.setError(null);
         });
 
-        // Valida quantidade
         etQuantidade.setText("1");
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Adicionar Item")
                 .setView(dialogView)
-                .setPositiveButton("Adicionar", (dialog, which) -> {
-                    String nomeProduto = actvProduto.getText().toString().trim();
-                    String qtdStr = etQuantidade.getText().toString().trim();
-                    String obs = etObservacao.getText().toString().trim();
-
-                    if (TextUtils.isEmpty(nomeProduto)) {
-                        tilProduto.setError("Selecione um produto");
-                        return;
-                    }
-                    if (TextUtils.isEmpty(qtdStr)) {
-                        tilQuantidade.setError("Informe a quantidade");
-                        return;
-                    }
-
-                    int quantidade = Integer.parseInt(qtdStr);
-                    if (quantidade <= 0) {
-                        tilQuantidade.setError("Quantidade deve ser > 0");
-                        return;
-                    }
-
-                    // Encontra produto selecionado
-                    Produto produtoSel = null;
-                    for (Produto p : produtos) {
-                        if (p.getNome().equals(nomeProduto)) {
-                            produtoSel = p;
-                            break;
-                        }
-                    }
-                    if (produtoSel == null) {
-                        Toast.makeText(this, "Produto inválido", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-
-                    // Cria e insere item
-                    ItemComanda novoItem = new ItemComanda(
-                            comandaId,
-                            produtoSel.getId(),
-                            quantidade,
-                            produtoSel.getPreco(), // preço do momento
-                            TextUtils.isEmpty(obs) ? null : obs
-                    );
-
-                    try {
-                        long result = dao.inserir(novoItem);
-                        if (result > 0) {
-                            carregarItens();
-                            Toast.makeText(this, "Item adicionado", Toast.LENGTH_SHORT).show();
-                        } else {
-                            Toast.makeText(this, "Erro ao adicionar item (result <= 0)", Toast.LENGTH_SHORT).show();
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                        Toast.makeText(this, "Erro: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                })
+                .setPositiveButton("Adicionar", null)
                 .setNegativeButton("Cancelar", null)
-                .show();
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String nomeProduto = actvProduto.getText().toString().trim();
+            String qtdStr = etQuantidade.getText() != null ? etQuantidade.getText().toString().trim() : "";
+            String obs = etObservacao.getText() != null ? etObservacao.getText().toString().trim() : "";
+
+            tilProduto.setError(null);
+            tilQuantidade.setError(null);
+
+            if (TextUtils.isEmpty(nomeProduto)) {
+                tilProduto.setError("Selecione um produto");
+                return;
+            }
+
+            int quantidade;
+            try {
+                quantidade = Integer.parseInt(qtdStr);
+            } catch (NumberFormatException e) {
+                tilQuantidade.setError("Informe uma quantidade válida");
+                return;
+            }
+
+            if (quantidade <= 0) {
+                tilQuantidade.setError("Quantidade deve ser maior que zero");
+                return;
+            }
+
+            Produto produtoSel = null;
+            for (Produto p : produtos) {
+                if (p.getNome().equals(nomeProduto)) {
+                    produtoSel = p;
+                    break;
+                }
+            }
+            if (produtoSel == null) {
+                tilProduto.setError("Selecione um produto da lista");
+                return;
+            }
+
+            ItemComanda novoItem = new ItemComanda(
+                    comandaId,
+                    produtoSel.getId(),
+                    quantidade,
+                    produtoSel.getPreco(),
+                    TextUtils.isEmpty(obs) ? null : obs
+            );
+
+            try {
+                long result = dao.inserir(novoItem);
+                if (result > 0) {
+                    carregarItens();
+                    Toast.makeText(this, "Item adicionado", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                } else {
+                    Toast.makeText(this, "Erro ao adicionar item", Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Erro: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }));
+
+        dialog.show();
     }
 
-    // ==================== CALLBACKS DO ADAPTER ====================
+    // ==================== CALLBACKS DO ADAPTER (RF05 / RF06) ====================
 
     @Override
     public void onIncrementar(ItemComanda item, int position) {
+        if (!isComandaAberta()) {
+            Toast.makeText(this, "Comanda fechada não permite alterações", Toast.LENGTH_SHORT).show();
+            return;
+        }
         int novaQtd = item.getQuantidade() + 1;
         if (dao.atualizarQuantidade(item.getId(), novaQtd)) {
             item.setQuantidade(novaQtd);
@@ -310,6 +331,10 @@ public class DetalheComandaActivity extends AppCompatActivity
 
     @Override
     public void onDecrementar(ItemComanda item, int position) {
+        if (!isComandaAberta()) {
+            Toast.makeText(this, "Comanda fechada não permite alterações", Toast.LENGTH_SHORT).show();
+            return;
+        }
         int novaQtd = item.getQuantidade() - 1;
         if (novaQtd <= 0) {
             onRemover(item, position);
@@ -324,16 +349,19 @@ public class DetalheComandaActivity extends AppCompatActivity
 
     @Override
     public void onRemover(ItemComanda item, int position) {
+        if (!isComandaAberta()) {
+            Toast.makeText(this, "Comanda fechada não permite alterações", Toast.LENGTH_SHORT).show();
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle("Remover Item")
                 .setMessage("Remover \"" + item.getNomeProduto() + "\"?")
                 .setPositiveButton("Remover", (dialog, which) -> {
                     if (dao.remover(item.getId())) {
-                        adapter.atualizarLista(adapter.getItens()); // refresca lista do DAO
-                        carregarItens(); // recalcula total
+                        carregarItens();
                         Toast.makeText(this, "Item removido", Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(this, "Erro ao remover", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Erro ao remover item", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("Cancelar", null)
@@ -342,33 +370,35 @@ public class DetalheComandaActivity extends AppCompatActivity
 
     @Override
     public void onItemClick(ItemComanda item, int position) {
-        // TODO: Dialog para editar observação
-        Toast.makeText(this, "Click: " + item.getNomeProduto(), Toast.LENGTH_SHORT).show();
+        if (item.hasObservacao()) {
+            Toast.makeText(this, "Obs: " + item.getObservacao(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     // ==================== FECHAR COMANDA (RF07) ====================
 
     private void confirmarFecharComanda() {
         if (!dao.podeFecharComanda(comandaId)) {
-            Toast.makeText(this, "Comanda vazia ou já fechada", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Adicione ao menos um item antes de fechar a comanda", Toast.LENGTH_SHORT).show();
             return;
         }
 
+        double totalFinal = dao.calcularTotalComanda(comandaId);
+        int qtdItens = adapter.getItemCount();
+
+        String mensagem = "Comanda: " + comanda.getIdentificacao()
+                + "\nItens lançados: " + qtdItens
+                + "\nValor total: " + moeda.format(totalFinal)
+                + "\n\nApós o fechamento não será possível alterar itens.";
+
         new AlertDialog.Builder(this)
                 .setTitle("Fechar Comanda")
-                .setMessage("Confirmar fechamento? Não será mais possível alterar itens.")
-                .setPositiveButton("Fechar", (dialog, which) -> {
-                    // Chama ComandaManager para fechar (stub ou real)
-                    StubProviders.comandaManager().fecharComanda(comandaId);
-                    // Atualiza UI
-                    tvStatus.setText("FECHADA");
-                    tvStatus.setBackgroundResource(R.drawable.bg_status_chip_fechada);
-                    int corStatus = ContextCompat.getColor(this, R.color.status_fechada_text);
-                    tvStatus.setTextColor(corStatus);
-                    btnFecharComanda.setEnabled(false);
-                    btnFecharComanda.setText("Comanda Fechada");
-                    atualizarVisibilidadeFAB(false);
-                    Toast.makeText(this, "Comanda fechada!", Toast.LENGTH_SHORT).show();
+                .setMessage(mensagem)
+                .setPositiveButton("Confirmar Fechamento", (dialog, which) -> {
+                    comandaDAO.atualizarValorTotalComanda(comandaId, totalFinal);
+                    comandaDAO.fecharComanda(comandaId);
+                    Toast.makeText(this, "Comanda fechada com sucesso!", Toast.LENGTH_SHORT).show();
+                    finish();
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();

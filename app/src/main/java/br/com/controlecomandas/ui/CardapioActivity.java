@@ -13,10 +13,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.lanchonete.comandas.R;
-import com.lanchonete.comandas.adapter.ProdutoAdapter;
-import com.lanchonete.comandas.dao.ProdutoDAO;
-import com.lanchonete.comandas.model.Produto;
+
+import br.com.controlecomandas.R;
+import br.com.controlecomandas.adapter.ProdutoAdapter;
+import br.com.controlecomandas.dao.ProdutoDAO;
+import br.com.controlecomandas.model.Produto;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -10,9 +10,10 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.lanchonete.comandas.R;
-import com.lanchonete.comandas.dao.ProdutoDAO;
-import com.lanchonete.comandas.model.Produto;
+import br.com.controlecomandas.R;
+import br.com.controlecomandas.adapter.ProdutoAdapter;
+import br.com.controlecomandas.dao.ProdutoDAO;
+import br.com.controlecomandas.model.Produto;
 
 public class FormProdutoActivity extends AppCompatActivity {
 

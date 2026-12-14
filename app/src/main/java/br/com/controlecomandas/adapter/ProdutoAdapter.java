@@ -10,8 +10,10 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.lanchonete.comandas.R;
-import com.lanchonete.comandas.model.Produto;
+import br.com.controlecomandas.R;
+import br.com.controlecomandas.adapter.ProdutoAdapter;
+import br.com.controlecomandas.dao.ProdutoDAO;
+import br.com.controlecomandas.model.Produto;
 
 import java.util.List;
 import java.util.Locale;

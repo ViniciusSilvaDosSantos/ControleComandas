@@ -59,7 +59,7 @@ public class ItemComandaAdapter extends RecyclerView.Adapter<ItemComandaAdapter.
     @Override
     public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_comanda, parent, false);
+                .inflate(R.layout.item_pedido_comanda, parent, false);
         return new ItemViewHolder(view);
     }
 

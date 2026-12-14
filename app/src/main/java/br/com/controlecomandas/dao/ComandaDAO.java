@@ -6,26 +6,27 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.text.TextUtils;
 
-import br.com.controlecomandas.database.DatabaseHelper;
-import br.com.controlecomandas.model.Comanda;
-
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class ComandaDAO {
+import br.com.controlecomandas.contract.ComandaManager;
+import br.com.controlecomandas.database.DatabaseHelper;
+import br.com.controlecomandas.model.Comanda;
 
-    public static final String TABELA_COMANDAS = "comandas";
-    public static final String COL_ID = "id";
-    public static final String COL_IDENTIFICACAO = "identificacao";
-    public static final String COL_STATUS = "status";
-    public static final String COL_DATA_ABERTURA = "data_abertura";
-    public static final String COL_VALOR_TOTAL = "valor_total";
+public class ComandaDAO implements ComandaManager {
 
-    public static final String STATUS_ABERTA = "ABERTA";
-    public static final String STATUS_FECHADA = "FECHADA";
+    public static final String TABELA_COMANDAS = DatabaseHelper.TABELA_COMANDAS;
+    public static final String COL_ID = DatabaseHelper.COL_COM_ID;
+    public static final String COL_IDENTIFICACAO = DatabaseHelper.COL_COM_IDENTIFICACAO;
+    public static final String COL_STATUS = DatabaseHelper.COL_COM_STATUS;
+    public static final String COL_DATA_ABERTURA = DatabaseHelper.COL_COM_DATA_ABERTURA;
+    public static final String COL_VALOR_TOTAL = DatabaseHelper.COL_COM_VALOR_TOTAL;
+
+    public static final String STATUS_ABERTA = DatabaseHelper.STATUS_ABERTA;
+    public static final String STATUS_FECHADA = DatabaseHelper.STATUS_FECHADA;
 
     private final DatabaseHelper dbHelper;
 
@@ -33,9 +34,6 @@ public class ComandaDAO {
         this.dbHelper = new DatabaseHelper(context.getApplicationContext());
     }
 
-    /**
-     * RF02: Abre uma nova comanda com data/hora atual, status ABERTA e valor_total = 0.0.
-     */
     public long abrirComanda(String identificacao) {
         if (identificacao == null || TextUtils.isEmpty(identificacao.trim())) {
             return -1;
@@ -55,87 +53,54 @@ public class ComandaDAO {
         return db.insert(TABELA_COMANDAS, null, values);
     }
 
-    /**
-     * RF03: Lista comandas filtradas por status (ABERTA ou FECHADA).
-     */
     public List<Comanda> listarPorStatus(String status) {
         List<Comanda> lista = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] colunas = {
-                COL_ID,
-                COL_IDENTIFICACAO,
-                COL_STATUS,
-                COL_DATA_ABERTURA,
-                COL_VALOR_TOTAL
+                COL_ID, COL_IDENTIFICACAO, COL_STATUS, COL_DATA_ABERTURA, COL_VALOR_TOTAL
         };
 
-        Cursor cursor = null;
-        try {
-            cursor = db.query(
-                    TABELA_COMANDAS,
-                    colunas,
-                    COL_STATUS + " = ?",
-                    new String[]{status},
-                    null,
-                    null,
-                    COL_ID + " DESC"
-            );
-
+        try (Cursor cursor = db.query(
+                TABELA_COMANDAS,
+                colunas,
+                COL_STATUS + " = ?",
+                new String[]{status},
+                null,
+                null,
+                COL_ID + " DESC"
+        )) {
             while (cursor.moveToNext()) {
                 lista.add(cursorParaComanda(cursor));
-            }
-        } finally {
-            if (cursor != null) {
-                cursor.close();
             }
         }
 
         return lista;
     }
 
-    /**
-     * Busca uma comanda específica pelo seu ID.
-     */
     public Comanda buscarPorId(int id) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
-        Comanda comanda = null;
-
         String[] colunas = {
-                COL_ID,
-                COL_IDENTIFICACAO,
-                COL_STATUS,
-                COL_DATA_ABERTURA,
-                COL_VALOR_TOTAL
+                COL_ID, COL_IDENTIFICACAO, COL_STATUS, COL_DATA_ABERTURA, COL_VALOR_TOTAL
         };
 
-        Cursor cursor = null;
-        try {
-            cursor = db.query(
-                    TABELA_COMANDAS,
-                    colunas,
-                    COL_ID + " = ?",
-                    new String[]{String.valueOf(id)},
-                    null,
-                    null,
-                    null
-            );
-
+        try (Cursor cursor = db.query(
+                TABELA_COMANDAS,
+                colunas,
+                COL_ID + " = ?",
+                new String[]{String.valueOf(id)},
+                null,
+                null,
+                null
+        )) {
             if (cursor.moveToFirst()) {
-                comanda = cursorParaComanda(cursor);
-            }
-        } finally {
-            if (cursor != null) {
-                cursor.close();
+                return cursorParaComanda(cursor);
             }
         }
 
-        return comanda;
+        return null;
     }
 
-    /**
-     * RF06: Atualiza o valor_total da comanda sempre que itens forem inseridos/alterados/removidos.
-     */
     public boolean atualizarValorTotal(int id, double total) {
         if (total < 0) {
             return false;
@@ -155,22 +120,36 @@ public class ComandaDAO {
         return linhasAfetadas > 0;
     }
 
-    /**
-     * RF07: Altera o status da comanda para FECHADA.
-     */
-    public boolean fecharComanda(int id) {
+    // ==================== IMPLEMENTAÇÃO DE ComandaManager ====================
+
+    @Override
+    public Comanda getComandaById(int id) {
+        return buscarPorId(id);
+    }
+
+    @Override
+    public void atualizarValorTotalComanda(int idComanda, double novoTotal) {
+        atualizarValorTotal(idComanda, novoTotal);
+    }
+
+    @Override
+    public void fecharComanda(int idComanda) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(COL_STATUS, STATUS_FECHADA);
 
-        int linhasAfetadas = db.update(
+        db.update(
                 TABELA_COMANDAS,
                 values,
                 COL_ID + " = ?",
-                new String[]{String.valueOf(id)}
+                new String[]{String.valueOf(idComanda)}
         );
+    }
 
-        return linhasAfetadas > 0;
+    @Override
+    public boolean isComandaAberta(int idComanda) {
+        Comanda comanda = buscarPorId(idComanda);
+        return comanda != null && STATUS_ABERTA.equalsIgnoreCase(comanda.getStatus());
     }
 
     private Comanda cursorParaComanda(Cursor cursor) {
