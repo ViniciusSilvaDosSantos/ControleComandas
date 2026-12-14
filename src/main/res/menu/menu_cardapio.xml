@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Item para listar todos os produtos (incluindo inativos) - opcional -->
+    <item
+        android:id="@+id/action_listar_todos"
+        android:title="@string/action_listar_todos"
+        android:icon="@android:drawable/ic_menu_view"
+        app:showAsAction="never" />
+
+</menu>

@@ -19,6 +19,13 @@ public class Comanda {
         this.valorTotal = valorTotal;
     }
 
+    public Comanda(String identificacao, String status, String dataAbertura, double valorTotal) {
+        this.identificacao = identificacao;
+        this.status = status;
+        this.dataAbertura = dataAbertura;
+        this.valorTotal = valorTotal;
+    }
+
     public int getId() {
         return id;
     }
@@ -57,5 +64,9 @@ public class Comanda {
 
     public void setValorTotal(double valorTotal) {
         this.valorTotal = valorTotal;
+    }
+
+    public boolean isAberta() {
+        return "ABERTA".equalsIgnoreCase(this.status);
     }
 }
