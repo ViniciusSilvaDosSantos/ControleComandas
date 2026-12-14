@@ -9,14 +9,14 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.lanchonete.comandas.R;
-import com.lanchonete.comandas.dao.ComandaDAO;
-import com.lanchonete.comandas.model.Comanda;
-
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import br.com.controlecomandas.R;
+import br.com.controlecomandas.dao.ComandaDAO;
+import br.com.controlecomandas.model.Comanda;
 
 public class ComandaAdapter extends RecyclerView.Adapter<ComandaAdapter.ComandaViewHolder> {
 

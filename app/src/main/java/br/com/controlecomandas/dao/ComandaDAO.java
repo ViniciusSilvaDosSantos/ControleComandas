@@ -6,8 +6,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.text.TextUtils;
 
-import com.lanchonete.comandas.database.DatabaseHelper;
-import com.lanchonete.comandas.model.Comanda;
+import br.com.controlecomandas.database.DatabaseHelper;
+import br.com.controlecomandas.model.Comanda;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
