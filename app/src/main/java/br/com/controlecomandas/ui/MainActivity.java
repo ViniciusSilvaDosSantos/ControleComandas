@@ -19,10 +19,11 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-import com.lanchonete.comandas.R;
-import com.lanchonete.comandas.adapter.ComandaAdapter;
-import com.lanchonete.comandas.dao.ComandaDAO;
-import com.lanchonete.comandas.model.Comanda;
+
+import br.com.controlecomandas.R;
+import br.com.controlecomandas.adapter.ComandaAdapter;
+import br.com.controlecomandas.dao.ComandaDAO;
+import br.com.controlecomandas.model.Comanda;
 
 import java.util.List;
 
