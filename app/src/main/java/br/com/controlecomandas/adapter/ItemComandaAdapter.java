@@ -17,15 +17,6 @@ import java.util.Locale;
 import br.com.controlecomandas.R;
 import br.com.controlecomandas.model.ItemComanda;
 
-/**
- * Adapter para RecyclerView de itens da comanda.
- * <p>
- * Expõe callbacks para ações de UI: incrementar, decrementar, remover e click no item.
- * </p>
- *
- * @author Integrante 4 - Módulo Pedidos/Itens/Fechamento
- * @since 1.0
- */
 public class ItemComandaAdapter extends RecyclerView.Adapter<ItemComandaAdapter.ItemViewHolder> {
 
     public interface OnItemActionListener {
